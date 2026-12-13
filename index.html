@@ -70,6 +70,34 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
+      flex: 1;
+      min-width: 0;
+    }
+    #btn-toggle-finder {
+      display: none;
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #22252e;
+      color: #d1d5db;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    #btn-toggle-finder:hover {
+      background: #2c303c;
+      border-color: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+    }
+    #btn-toggle-finder svg {
+      transition: transform 0.2s ease;
+    }
+    #btn-toggle-finder.open svg {
+      transform: rotate(180deg);
     }
     #hud-title-row {
       display: flex;
@@ -242,10 +270,17 @@
         gap: 11px;
         border-radius: 12px;
       }
+      #btn-toggle-finder {
+        display: inline-flex;
+      }
       #seat-finder {
+        display: none;
         width: 100%;
         padding: 9px 10px;
         border-radius: 12px;
+      }
+      #seat-finder.open {
+        display: flex;
       }
       #finder-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -322,8 +357,17 @@
       #sector-meta {
         display: none;
       }
+      #btn-toggle-finder {
+        display: inline-flex;
+        width: 30px;
+        height: 30px;
+      }
       #seat-finder {
+        display: none;
         padding: 7px 9px;
+      }
+      #seat-finder.open {
+        display: flex;
       }
       #finder-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -475,6 +519,11 @@
         </div>
         <div id="sector-meta">Кликните по сектору для приближения</div>
       </div>
+      <button id="btn-toggle-finder" type="button" aria-label="Показать фильтры" aria-expanded="false" title="Фильтр мест">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
     </div>
     <div id="seat-finder">
       <div id="finder-grid">
@@ -6289,10 +6338,23 @@
 
     // --- Фильтр-поиск места по трибуне, сектору, ряду и месту ---
     const seatFinderEl = document.getElementById('seat-finder');
+    const toggleFinderBtnEl = document.getElementById('btn-toggle-finder');
     const filterStandEl = document.getElementById('filter-stand');
     const filterSectorEl = document.getElementById('filter-sector');
     const filterRowEl = document.getElementById('filter-row');
     const filterSeatEl = document.getElementById('filter-seat');
+
+    if (toggleFinderBtnEl && seatFinderEl) {
+      ['pointerdown', 'pointerup', 'wheel'].forEach((evt) => {
+        toggleFinderBtnEl.addEventListener(evt, (e) => e.stopPropagation());
+      });
+      toggleFinderBtnEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = seatFinderEl.classList.toggle('open');
+        toggleFinderBtnEl.classList.toggle('open', isOpen);
+        toggleFinderBtnEl.setAttribute('aria-expanded', String(isOpen));
+      });
+    }
 
     if (seatFinderEl) {
       ['pointerdown', 'pointerup', 'click', 'wheel'].forEach((evt) => {
@@ -6439,7 +6501,15 @@
         populateSeatOptions(filterStandEl.value, filterSectorEl.value, filterRowEl.value);
       });
       filterSeatEl.addEventListener('change', () => {
-        if (filterSeatEl.value) navigateFromFilter();
+        if (filterSeatEl.value) {
+          navigateFromFilter();
+          // На телефоне автоматически сворачиваем фильтр после выбора места, чтобы не закрывал обзор
+          if (seatFinderEl && toggleFinderBtnEl) {
+            seatFinderEl.classList.remove('open');
+            toggleFinderBtnEl.classList.remove('open');
+            toggleFinderBtnEl.setAttribute('aria-expanded', 'false');
+          }
+        }
       });
     }
 
